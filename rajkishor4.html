@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TaskFlow Pro</title>
+
+<style>
+    *{
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+    }
+
+    body{
+        font-family: 'Poppins', sans-serif;
+        min-height:100vh;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        background: linear-gradient(135deg,#1e3c72,#2a5298);
+        overflow:hidden;
+    }
+
+    /* Floating background circles */
+    body::before,
+    body::after{
+        content:'';
+        position:absolute;
+        border-radius:50%;
+        background:rgba(255,255,255,0.08);
+        animation: float 8s infinite ease-in-out;
+    }
+
+    body::before{
+        width:300px;
+        height:300px;
+        top:-100px;
+        left:-80px;
+    }
+
+    body::after{
+        width:250px;
+        height:250px;
+        bottom:-80px;
+        right:-60px;
+        animation-delay:2s;
+    }
+
+    @keyframes float{
+        0%,100%{
+            transform:translateY(0px);
+        }
+        50%{
+            transform:translateY(20px);
+        }
+    }
+
+    .container{
+        width:100%;
+        max-width:450px;
+        background:rgba(255,255,255,0.12);
+        backdrop-filter: blur(14px);
+        border:1px solid rgba(255,255,255,0.2);
+        padding:2rem;
+        border-radius:20px;
+        box-shadow:0 8px 32px rgba(0,0,0,0.3);
+        color:white;
+        animation: fadeIn 1s ease;
+    }
+
+    @keyframes fadeIn{
+        from{
+            opacity:0;
+            transform:translateY(20px);
+        }
+        to{
+            opacity:1;
+            transform:translateY(0);
+        }
+    }
+
+    h2{
+        text-align:center;
+        margin-bottom:1.5rem;
+        font-size:2rem;
+        letter-spacing:1px;
+    }
+
+    .input-group{
+        display:flex;
+        gap:10px;
+        margin-bottom:1.5rem;
+    }
+
+    input{
+        flex:1;
+        padding:12px;
+        border:none;
+        border-radius:12px;
+        outline:none;
+        font-size:1rem;
+        background:rgba(255,255,255,0.15);
+        color:white;
+    }
+
+    input::placeholder{
+        color:#ddd;
+    }
+
+    button{
+        border:none;
+        padding:12px 18px;
+        border-radius:12px;
+        background:#00c6ff;
+        color:white;
+        font-weight:600;
+        cursor:pointer;
+        transition:0.3s;
+    }
+
+    button:hover{
+        background:#0072ff;
+        transform:scale(1.05);
+    }
+
+    ul{
+        list-style:none;
+    }
+
+    li{
+        background:rgba(255,255,255,0.1);
+        padding:14px;
+        border-radius:14px;
+        margin-bottom:12px;
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        animation: slideIn 0.4s ease;
+        transition:0.3s;
+    }
+
+    li:hover{
+        transform:translateX(5px);
+        background:rgba(255,255,255,0.18);
+    }
+
+    @keyframes slideIn{
+        from{
+            opacity:0;
+            transform:translateX(-20px);
+        }
+        to{
+            opacity:1;
+            transform:translateX(0);
+        }
+    }
+
+    .task-text{
+        cursor:pointer;
+        flex:1;
+        transition:0.3s;
+    }
+
+    .completed{
+        text-decoration:line-through;
+        opacity:0.6;
+    }
+
+    .delete-btn{
+        background:#ff4d6d;
+        padding:8px 12px;
+        border-radius:10px;
+        margin-left:10px;
+    }
+
+    .delete-btn:hover{
+        background:#e63956;
+    }
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>✨ TaskFlow Pro</h2>
+
+    <div class="input-group">
+        <input type="text" id="taskInput" placeholder="Enter your task..." />
+        <button onclick="addTask()">Add</button>
+    </div>
+
+    <ul id="taskList"></ul>
+</div>
+
+<script>
+
+    const API_URL = 'http://localhost:5000/api/tasks';
+
+    // Fetch Tasks
+    async function fetchTasks() {
+        try {
+            const response = await fetch(API_URL);
+            const tasks = await response.json();
+            renderTasks(tasks);
+        } catch (err) {
+            console.error('Error fetching tasks:', err);
+        }
+    }
+
+    // Add Task
+    async function addTask() {
+        const input = document.getElementById('taskInput');
+        const text = input.value.trim();
+
+        if (!text) {
+            alert("Please enter a task!");
+            return;
+        }
+
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ text })
+            });
+
+            if (response.ok) {
+                input.value = '';
+                fetchTasks();
+            }
+
+        } catch (err) {
+            console.error('Error adding task:', err);
+        }
+    }
+
+    // Delete Task
+    async function deleteTask(id) {
+        try {
+            const response = await fetch(`${API_URL}/${id}`, {
+                method: 'DELETE'
+            });
+
+            if (response.status === 204) {
+                fetchTasks();
+            }
+
+        } catch (err) {
+            console.error('Error deleting task:', err);
+        }
+    }
+
+    // Toggle Task
+    async function toggleTask(id, currentStatus) {
+        try {
+            await fetch(`${API_URL}/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    completed: !currentStatus
+                })
+            });
+
+            fetchTasks();
+
+        } catch (err) {
+            console.error('Error updating task:', err);
+        }
+    }
+
+    // Render Tasks
+    function renderTasks(tasks) {
+
+        const list = document.getElementById('taskList');
+        list.innerHTML = '';
+
+        tasks.forEach(task => {
+
+            const li = document.createElement('li');
+
+            li.innerHTML = `
+                <span 
+                    class="task-text ${task.completed ? 'completed' : ''}"
+                    onclick="toggleTask(${task.id}, ${task.completed})"
+                >
+                    ${task.text}
+                </span>
+
+                <button 
+                    class="delete-btn"
+                    onclick="deleteTask(${task.id})"
+                >
+                    Delete
+                </button>
+            `;
+
+            list.appendChild(li);
+        });
+    }
+
+    // Initial Load
+    fetchTasks();
+
+</script>
+
+</body>
+</html>
